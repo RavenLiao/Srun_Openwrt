@@ -20,15 +20,20 @@
 
 ### 依赖
 
-1. openSSL：`opkg install openssl-util`
+需要 Lua 5.3、curl 和 OpenSSL 命令行工具。在使用 opkg 的 OpenWrt 上，可按需安装 `lua5.3`、`curl` 和 `openssl-util`。
 
-2. lua5.3：`opkg install lua5.3`
+### 配置与运行
 
-3. curl 一般自带
+将 `src/login.lua` 和 `src/login.conf.lua.example` 放到同一目录。在该目录下执行以下命令，再编辑 `login.conf.lua`，填写校园网账号、密码、认证服务器地址和 `ac_id`。认证服务器地址只填协议和主机，例如 `http://portal.example.edu`。
 
-### 配置
+```sh
+umask 077
+cp login.conf.lua.example login.conf.lua
+chmod 600 login.conf.lua
+lua5.3 login.lua
+```
 
-   `login.lua`已经是完整的登录脚本，补充完整基本参数执行脚本就好：`lua5.3 login.lua`
+脚本从自身所在目录读取配置。普通运行会先检测网络，遇到 HTTP 重定向时尝试登录。需要手动发起一次认证时，运行 `lua5.3 login.lua --force-login`。
 
 ## 感谢
 

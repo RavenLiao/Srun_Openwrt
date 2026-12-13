@@ -1,0 +1,6 @@
+return {
+    username = "",
+    password = "",
+    base_url = "http://portal.example.edu",
+    ac_id = "1",
+}

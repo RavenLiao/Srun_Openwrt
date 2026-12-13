@@ -1,14 +1,23 @@
-#!/usr/bin/env lua
+#!/usr/bin/lua5.3
 
 -- 基本参数
-local username = ""
-local password = ""
--- 假设你的认证url是"http://172.16.8.6/srun_portal_pc?ac_id=1&theme=basic2",则base_url为"http://172.16.8.6"(不包含/), ac_id为"1"
-local base_url = ""
-local ac_id = '1'
+
+
+
+
+local source = debug.getinfo(1, "S").source
+local script_path = source:sub(1, 1) == "@" and source:sub(2) or arg[0]
+local script_dir = script_path:match("^(.*)/") or "."
+local config = dofile(script_dir .. "/login.conf.lua")
+
+local username = config.username
+local password = config.password
+local base_url = config.base_url
+local ac_id = config.ac_id
 
 -- 其他参数，一般不需要调整
 local n = '200'
+
 local enc = "srun_bx1"
 local Type = '1'
 local get_challenge_api = base_url .. "/cgi-bin/get_challenge?callback=a&username=" .. username
@@ -182,15 +191,6 @@ function get_info(ip, token)
     local info_temp = string.format(
         '{"username":"%s","password":"%s","ip":"%s","acid":"%s","enc_ver":"%s"}',
         username, password, ip, ac_id, enc
-    )
-    local i = info_temp:gsub(" ", "")
-    return "{SRBX1}" .. base64_encode(get_xencode(i, token))
-end
-
-function get_info(ip, token)
-    local info_temp = string.format(
-        '{"username":"%s","password":"%s","ip":"%s","acid":"%s","enc_ver":"%s"}',
-        username, password, ip, ac_id, enc
     ):gsub(" ", "")
     return "{SRBX1}" .. base64_encode(get_xencode(info_temp, token))
 end
@@ -217,7 +217,7 @@ function login()
         print("token获取失败!")
         return
     else
-        print("本次token：" .. token)
+        print("已取得认证 challenge")
     end
 
     local info = get_info(client_ip, token)
@@ -240,24 +240,38 @@ function login()
     if suc_msg then
         print("登录结果：" .. suc_msg)
     else
-        print("登录异常，返回内容：" .. result)
+        print("登录响应未包含成功字段")
     end
     print("登录结束")
 end
 
 function test_network()
     local url = "http://connect.rom.miui.com/generate_204"
-    return execute(string.format('wget --timeout=3 -qO- "%s" --user-agent="%s"', url, UA)) == ""
+    local status = execute(string.format('curl -4 -sS --connect-timeout 3 --max-time 6 -o /dev/null -w "%%{http_code}" "%s" 2>/dev/null', url))
+    if status == "204" then return "online" end
+    if status == "301" or status == "302" or status == "303" or status == "307" or status == "308" then return "redirect" end
+    return "unknown"
 end
 
 function main()
     local result = test_network()
-    if result then
+    if result == "online" then
         print("网络已连接")
-    else
-        print("网络断开")
+    elseif result == "redirect" then
+        print("检测到重定向，尝试校园网登录")
         login()
+        if test_network() == "online" then
+            print("登录后外网验证通过")
+        else
+            print("登录后外网验证未通过，请检查校园网认证状态")
+        end
+    else
+        print("网络状态不明：探测失败或返回异常，未尝试登录")
     end
 end
 
-main()
+if arg and arg[1] == "--force-login" then
+    login()
+else
+    main()
+end
