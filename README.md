@@ -24,14 +24,28 @@
 
 ### 配置与运行
 
-将 `src/login.lua` 和 `src/login.conf.lua.example` 放到同一目录。在该目录下执行以下命令，再编辑 `login.conf.lua`，填写校园网账号、密码、认证服务器地址和 `ac_id`。认证服务器地址只填协议和主机，例如 `http://portal.example.edu`。
+将 `src/login.lua` 和配置模板放到同一目录。[下载配置模板](src/login.conf.lua.example)
+
+在该目录下复制模板。
 
 ```sh
 umask 077
 cp login.conf.lua.example login.conf.lua
 chmod 600 login.conf.lua
-lua5.3 login.lua
 ```
+
+编辑 `login.conf.lua`，填入校园网账号和密码。假设浏览器中的登录页地址为 `http://portal.example.edu/srun_portal_pc?ac_id=12&theme=basic2`，对应的配置如下。
+
+```lua
+return {
+    username = "你的校园网账号",
+    password = "你的校园网密码",
+    base_url = "http://portal.example.edu",
+    ac_id = "12",
+}
+```
+
+`base_url` 取登录页的协议和主机，若有端口也一并保留。`ac_id` 取登录页查询参数中的值。保存后运行 `lua5.3 login.lua`。
 
 脚本从自身所在目录读取配置。普通运行会先检测网络，遇到 HTTP 重定向时尝试登录。需要手动发起一次认证时，运行 `lua5.3 login.lua --force-login`。
 
